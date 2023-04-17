@@ -25,11 +25,32 @@ A: Message Type
 11: Reserved
 ```
 
-## Sync messages (1)
+### Control messages
 
   0 |  1 |  2 |  3 |  4 |  5 |  6 |  7 |  8 |  9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23
 ----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----
-  0 |  0 |    |    |    |    |  S |  S |  T |  T | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD
+  0 |  0 |  C |  C |  Q |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |
+
+```plain
+C: Control command
+Q: reQest ping
+```
+
+#### Control command
+
+```plain
+000: Sync
+001: Request timeslot
+010: Approve timeslot
+011: Release timeslot 
+100: Ping
+```
+
+##### Sync messages (1)
+
+  0 |  1 |  2 |  3 |  4 |  5 |  6 |  7 |  8 |  9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23
+----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----|----
+  0 |  0 |  0 |  0 |  0 |    |  S |  S |  T |  T | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD | TD
 
 ```plain
 S: Slot Count
@@ -37,7 +58,7 @@ T: Timeslot state [2-16 bits depending on S]
 D: Data bit [0-14 bits depending on 16-S]
 ```
 
-### Slot count
+###### Slot count
 
 ```plain
 00:  2 timeslots, 14 data bits
@@ -46,12 +67,33 @@ D: Data bit [0-14 bits depending on 16-S]
 11: 16 timeslots,  0 data bits
 ```
 
-### Timeslot state
+###### Timeslot state
 
 The timeslot state bits show which timeslots are in use. If a client wants to start communicating, he has to send a request(TODO) in a free timeslot. The server will then respond in that same timeslot to approve the communication request (see communication protocol(TODO)).
 
 > (maybe?) The server starts with a small number of timeslots. If all timeslots are in use, the number is increased to the next level.
 
-### Data bits
+###### Data bits
 
 Bits not used by the timeslot state can be used to broadcast data to all clients (depending on number of timeslots).
+
+## Communication protocol
+
+```mermaid
+sequenceDiagram
+    Client ->> Server: Request timeslot
+    Server -->> Client: Approve timeslot
+    Client -) Server: Data
+    Client -) Server: Data
+    Client -) Server: Data
+    Client -) Server: Data
+    Client ->> Server: Release timeslot
+```
+
+The server aggregates all data received. As soon as the communication is completed (timeslot released) the aggregated data will be handled by the uppernext protocol layer (TODO).
+
+## Client connection loss
+
+If a timeslot was open for a long time without sending data, the server sents the request ping bit.
+Whenever the request ping bit is active, all clients have to respond in their next timeslot.
+Timeslots woth no response will be released.
